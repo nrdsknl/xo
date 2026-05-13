@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Крестики-нолики — XO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-1: #0f0f1e;
+  --bg-2: #1a1530;
+  --surface: rgba(255, 255, 255, 0.04);
+  --surface-strong: rgba(255, 255, 255, 0.07);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text: #f4f4f8;
+  --text-dim: rgba(244, 244, 248, 0.55);
+  --text-faint: rgba(244, 244, 248, 0.35);
+  --x-color: #ff5e7e;
+  --x-glow: rgba(255, 94, 126, 0.4);
+  --o-color: #5eead4;
+  --o-glow: rgba(94, 234, 212, 0.4);
+  --draw-color: #fbbf24;
+}
+
+html, body {
+  height: 100%;
+  font-family: 'Space Grotesk', sans-serif;
+  background: var(--bg-1);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255, 94, 126, 0.12), transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(94, 234, 212, 0.12), transparent 50%),
+    var(--bg-1);
+}
+
+.app {
+  width: 100%;
+  max-width: 480px;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* ---- Header ---- */
+.header {
+  text-align: center;
+}
+
+.title {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 8px;
+}
+
+.title-main {
+  font-size: clamp(2.2rem, 8vw, 2.8rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, var(--x-color), var(--o-color));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  line-height: 1;
+}
+
+/* ---- Scoreboard ---- */
+.scoreboard {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+  backdrop-filter: blur(10px);
+}
+
+.player-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid transparent;
+  transition: all 280ms ease;
+  position: relative;
+}
+
+.player-card.active {
+  background: var(--surface-strong);
+  border-color: var(--border-strong);
+}
+
+.player-card.active.player-x {
+  box-shadow: 0 0 0 1px var(--x-glow), 0 8px 24px -8px var(--x-glow);
+}
+
+.player-card.active.player-o {
+  box-shadow: 0 0 0 1px var(--o-glow), 0 8px 24px -8px var(--o-glow);
+}
+
+.player-name {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.player-mark {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  transition: color 300ms ease;
+}
+
+.player-x .player-mark { color: var(--x-color); }
+.player-o .player-mark { color: var(--o-color); }
+
+.player-score {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.draw-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  min-width: 70px;
+}
+
+.draw-label {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.draw-score {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--draw-color);
+  line-height: 1;
+}
+
+/* ---- Status bar ---- */
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 36px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-dim);
+}
+
+.status .turn-mark {
+  font-weight: 700;
+  font-size: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--surface-strong);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+.status .turn-mark.x { color: var(--x-color); }
+.status .turn-mark.o { color: var(--o-color); }
+
+.status.win-text {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.08); opacity: 0.85; }
+}
+
+/* ---- Board ---- */
+.board-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 14px;
+  backdrop-filter: blur(10px);
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.cell {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: all 220ms ease;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cell:hover:not(.filled):not(.disabled) {
+  background: var(--surface-strong);
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+
+.cell.filled, .cell.disabled {
+  cursor: default;
+}
+
+.cell svg {
+  width: 50%;
+  height: 50%;
+  overflow: visible;
+}
+
+.cell .stroke {
+  fill: none;
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: drawStroke 280ms ease forwards;
+}
+
+.cell .stroke.delay {
+  animation-delay: 140ms;
+}
+
+.cell-x .stroke {
+  stroke: var(--x-color);
+  filter: drop-shadow(0 0 8px var(--x-glow));
+}
+
+.cell-o .stroke {
+  stroke: var(--o-color);
+  filter: drop-shadow(0 0 8px var(--o-glow));
+}
+
+@keyframes drawStroke {
+  to { stroke-dashoffset: 0; }
+}
+
+.cell.winning {
+  animation: winPulse 1s ease-in-out infinite;
+}
+
+@keyframes winPulse {
+  0%, 100% { background: rgba(255, 255, 255, 0.06); }
+  50% { background: rgba(255, 255, 255, 0.12); }
+}
+
+/* Winning line overlay */
+.win-line {
+  position: absolute;
+  background: linear-gradient(90deg, transparent, currentColor, transparent);
+  height: 4px;
+  border-radius: 4px;
+  pointer-events: none;
+  transform-origin: center center;
+  opacity: 0;
+  animation: lineAppear 400ms ease 100ms forwards;
+  box-shadow: 0 0 16px currentColor;
+}
+
+.win-line.x { color: var(--x-color); }
+.win-line.o { color: var(--o-color); }
+
+@keyframes lineAppear {
+  from { opacity: 0; transform: translate(-50%, -50%) rotate(var(--rot)) scaleX(0); }
+  to { opacity: 1; transform: translate(-50%, -50%) rotate(var(--rot)) scaleX(1); }
+}
+
+/* ---- Controls ---- */
+.controls {
+  display: flex;
+  gap: 10px;
+}
+
+.btn {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 14px 18px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 200ms ease;
+  letter-spacing: 0.01em;
+}
+
+.btn:hover {
+  background: var(--surface-strong);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--x-color), var(--o-color));
+  border: none;
+  color: #0f0f1e;
+  font-weight: 600;
+}
+
+.btn-primary:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 8px 24px -8px var(--x-glow);
+}
+
+/* ---- Footer hint ---- */
+.hint {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-faint);
+  letter-spacing: 0.04em;
+}
+
+/* ---- Responsive ---- */
+@media (max-height: 720px) {
+  .app { gap: 16px; padding: 16px; }
+  .title { margin-bottom: 4px; }
+  .title-main { font-size: 1.9rem; }
+  .scoreboard { padding: 10px; }
+  .player-card { padding: 8px 6px; }
+  .player-score { font-size: 24px; }
+  .board-wrap { padding: 12px; border-radius: 18px; }
+  .board { gap: 8px; }
+  .btn { padding: 12px 16px; }
+}
+
+@media (max-width: 400px) {
+  .player-name { font-size: 10px; }
+  .player-mark { font-size: 18px; }
+  .player-score { font-size: 22px; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <header class="header">
+    <div class="title">Классикалық ойын</div>
+    <h1 class="title-main">Крестики-нолики</h1>
+  </header>
+
+  <section class="scoreboard">
+    <div class="player-card player-x active" id="card-1">
+      <div class="player-name">
+        <span>Ойыншы 1</span>
+        <span class="player-mark" id="mark-1">×</span>
+      </div>
+      <div class="player-score" id="score-1">0</div>
+    </div>
+
+    <div class="draw-card">
+      <div class="draw-label">Тең</div>
+      <div class="draw-score" id="score-draw">0</div>
+    </div>
+
+    <div class="player-card player-o" id="card-2">
+      <div class="player-name">
+        <span class="player-mark" id="mark-2">○</span>
+        <span>Ойыншы 2</span>
+      </div>
+      <div class="player-score" id="score-2">0</div>
+    </div>
+  </section>
+
+  <div class="status" id="status">
+    <span>Кезек:</span>
+    <span class="turn-mark x" id="turn-mark">×</span>
+    <span id="turn-label">Ойыншы 1</span>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board" id="board"></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="btn-reset">Ұпайды нөлдеу</button>
+    <button class="btn btn-primary" id="btn-new">Жаңа ойын</button>
+  </div>
+
+  <div class="hint">Әр ойыннан кейін × және ○ ойыншылар арасында ауысады</div>
+
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ---- State ----
+  const state = {
+    board: Array(9).fill(null),       // 'X' or 'O' or null
+    currentMark: 'X',                  // whose turn it is right now
+    player1Mark: 'X',                  // player 1's mark THIS round
+    player2Mark: 'O',                  // player 2's mark THIS round
+    roundNumber: 1,                    // for swapping marks
+    scores: { p1: 0, p2: 0, draw: 0 },
+    gameOver: false,
+    winLine: null,
+  };
+
+  // ---- DOM ----
+  const boardEl = document.getElementById('board');
+  const card1 = document.getElementById('card-1');
+  const card2 = document.getElementById('card-2');
+  const mark1El = document.getElementById('mark-1');
+  const mark2El = document.getElementById('mark-2');
+  const score1El = document.getElementById('score-1');
+  const score2El = document.getElementById('score-2');
+  const scoreDrawEl = document.getElementById('score-draw');
+  const statusEl = document.getElementById('status');
+  const turnMarkEl = document.getElementById('turn-mark');
+  const turnLabelEl = document.getElementById('turn-label');
+
+  // ---- Build cells ----
+  const cells = [];
+  for (let i = 0; i < 9; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.dataset.index = i;
+    cell.addEventListener('click', () => handleCellClick(i));
+    boardEl.appendChild(cell);
+    cells.push(cell);
+  }
+
+  // ---- Winning combinations ----
+  const WIN_LINES = [
+    [0,1,2], [3,4,5], [6,7,8],  // rows
+    [0,3,6], [1,4,7], [2,5,8],  // cols
+    [0,4,8], [2,4,6],            // diagonals
+  ];
+
+  // ---- SVG markers ----
+  function makeMarkSVG(mark) {
+    if (mark === 'X') {
+      return `<svg viewBox="0 0 60 60">
+        <line class="stroke" x1="12" y1="12" x2="48" y2="48"/>
+        <line class="stroke delay" x1="48" y1="12" x2="12" y2="48"/>
+      </svg>`;
+    } else {
+      return `<svg viewBox="0 0 60 60">
+        <circle class="stroke o-circle" cx="30" cy="30" r="20"/>
+      </svg>`;
+    }
+  }
+
+  // Add circle-specific styles (override .stroke base for circles)
+  // Circumference = 2π × 20 ≈ 125.66, use 130 with some buffer
+  const styleSheet = document.createElement('style');
+  styleSheet.textContent = `
+    .cell svg circle.stroke {
+      stroke-dasharray: 130;
+      stroke-dashoffset: 130;
+      animation: drawCircle 340ms ease forwards;
+    }
+    @keyframes drawCircle {
+      to { stroke-dashoffset: 0; }
+    }
+  `;
+  document.head.appendChild(styleSheet);
+
+  // ---- Game flow ----
+  function handleCellClick(idx) {
+    if (state.gameOver) return;
+    if (state.board[idx] !== null) return;
+
+    placeMark(idx, state.currentMark);
+
+    const result = checkWin();
+    if (result) {
+      endRound(result);
+      return;
+    }
+
+    if (state.board.every(c => c !== null)) {
+      endRound({ winner: null, line: null });
+      return;
+    }
+
+    // Switch turn
+    state.currentMark = state.currentMark === 'X' ? 'O' : 'X';
+    updateTurnIndicator();
+  }
+
+  function placeMark(idx, mark) {
+    state.board[idx] = mark;
+    const cell = cells[idx];
+    cell.classList.add('filled', mark === 'X' ? 'cell-x' : 'cell-o');
+    cell.innerHTML = makeMarkSVG(mark);
+  }
+
+  function checkWin() {
+    for (const line of WIN_LINES) {
+      const [a, b, c] = line;
+      const va = state.board[a];
+      if (va && va === state.board[b] && va === state.board[c]) {
+        return { winner: va, line };
+      }
+    }
+    return null;
+  }
+
+  function endRound(result) {
+    state.gameOver = true;
+    state.winLine = result.line;
+
+    if (result.winner === null) {
+      // Draw
+      state.scores.draw++;
+      scoreDrawEl.textContent = state.scores.draw;
+      showStatus('Тең нәтиже', null);
+    } else {
+      // Find which player won (based on their current mark this round)
+      const winnerMark = result.winner;
+      const isPlayer1 = state.player1Mark === winnerMark;
+
+      if (isPlayer1) {
+        state.scores.p1++;
+        score1El.textContent = state.scores.p1;
+      } else {
+        state.scores.p2++;
+        score2El.textContent = state.scores.p2;
+      }
+
+      // Highlight winning cells
+      for (const idx of result.line) {
+        cells[idx].classList.add('winning');
+      }
+
+      // Draw winning line
+      drawWinLine(result.line, winnerMark);
+
+      const playerName = isPlayer1 ? 'Ойыншы 1' : 'Ойыншы 2';
+      showStatus(`${playerName} жеңді`, winnerMark);
+    }
+
+    // Disable remaining cells
+    cells.forEach(c => c.classList.add('disabled'));
+
+    // Remove active state
+    card1.classList.remove('active');
+    card2.classList.remove('active');
+  }
+
+  function showStatus(text, winnerMark) {
+    statusEl.classList.add('win-text');
+    if (winnerMark) {
+      const symbol = winnerMark === 'X' ? '×' : '○';
+      const cls = winnerMark === 'X' ? 'x' : 'o';
+      statusEl.innerHTML = `<span class="turn-mark ${cls}" style="animation: none;">${symbol}</span><span>${text}</span>`;
+    } else {
+      statusEl.innerHTML = `<span>${text}</span>`;
+    }
+  }
+
+  function drawWinLine(line, mark) {
+    const [a, , c] = line;
+    const startCell = cells[a];
+    const endCell = cells[c];
+    const boardRect = boardEl.getBoundingClientRect();
+    const startRect = startCell.getBoundingClientRect();
+    const endRect = endCell.getBoundingClientRect();
+
+    const x1 = startRect.left + startRect.width / 2 - boardRect.left;
+    const y1 = startRect.top + startRect.height / 2 - boardRect.top;
+    const x2 = endRect.left + endRect.width / 2 - boardRect.left;
+    const y2 = endRect.top + endRect.height / 2 - boardRect.top;
+
+    const cx = (x1 + x2) / 2;
+    const cy = (y1 + y2) / 2;
+    const length = Math.hypot(x2 - x1, y2 - y1) + 30;
+    const angle = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+
+    const lineEl = document.createElement('div');
+    lineEl.className = 'win-line ' + (mark === 'X' ? 'x' : 'o');
+    lineEl.style.width = length + 'px';
+    lineEl.style.left = cx + 'px';
+    lineEl.style.top = cy + 'px';
+    lineEl.style.setProperty('--rot', angle + 'deg');
+    lineEl.id = 'win-line-el';
+    boardEl.appendChild(lineEl);
+  }
+
+  function updateTurnIndicator() {
+    const isP1Turn = state.currentMark === state.player1Mark;
+    card1.classList.toggle('active', isP1Turn);
+    card2.classList.toggle('active', !isP1Turn);
+
+    const symbol = state.currentMark === 'X' ? '×' : '○';
+    turnMarkEl.textContent = symbol;
+    turnMarkEl.className = 'turn-mark ' + (state.currentMark === 'X' ? 'x' : 'o');
+    turnLabelEl.textContent = isP1Turn ? 'Ойыншы 1' : 'Ойыншы 2';
+    statusEl.classList.remove('win-text');
+    statusEl.innerHTML = `<span>Кезек:</span>
+      <span class="turn-mark ${state.currentMark === 'X' ? 'x' : 'o'}" id="turn-mark">${symbol}</span>
+      <span id="turn-label">${isP1Turn ? 'Ойыншы 1' : 'Ойыншы 2'}</span>`;
+  }
+
+  // ---- New round (swap marks) ----
+  function newRound() {
+    // Clear board
+    state.board = Array(9).fill(null);
+    state.gameOver = false;
+    state.winLine = null;
+
+    cells.forEach(c => {
+      c.className = 'cell';
+      c.innerHTML = '';
+    });
+
+    const oldLine = document.getElementById('win-line-el');
+    if (oldLine) oldLine.remove();
+
+    // Increment round and swap marks
+    state.roundNumber++;
+    if (state.roundNumber % 2 === 0) {
+      // Even round: player 1 = O, player 2 = X
+      state.player1Mark = 'O';
+      state.player2Mark = 'X';
+    } else {
+      // Odd round: player 1 = X, player 2 = O
+      state.player1Mark = 'X';
+      state.player2Mark = 'O';
+    }
+
+    // Update visual mark indicators in scoreboard
+    mark1El.textContent = state.player1Mark === 'X' ? '×' : '○';
+    mark2El.textContent = state.player2Mark === 'X' ? '×' : '○';
+    card1.className = 'player-card ' + (state.player1Mark === 'X' ? 'player-x' : 'player-o');
+    card2.className = 'player-card ' + (state.player2Mark === 'X' ? 'player-x' : 'player-o');
+
+    // X always starts the round
+    state.currentMark = 'X';
+    updateTurnIndicator();
+  }
+
+  // ---- Reset scores ----
+  function resetScores() {
+    state.scores = { p1: 0, p2: 0, draw: 0 };
+    score1El.textContent = '0';
+    score2El.textContent = '0';
+    scoreDrawEl.textContent = '0';
+    state.roundNumber = 0; // so next newRound() makes it 1 (X for player 1)
+    newRound();
+  }
+
+  // ---- Initial render ----
+  function initialize() {
+    mark1El.textContent = '×';
+    mark2El.textContent = '○';
+    card1.className = 'player-card player-x active';
+    card2.className = 'player-card player-o';
+    state.currentMark = 'X';
+    state.player1Mark = 'X';
+    state.player2Mark = 'O';
+    updateTurnIndicator();
+  }
+
+  // ---- Events ----
+  document.getElementById('btn-new').addEventListener('click', newRound);
+  document.getElementById('btn-reset').addEventListener('click', resetScores);
+
+  // ---- Keyboard support (numpad-style 1-9) ----
+  document.addEventListener('keydown', (e) => {
+    // Map 1-9 to grid (top-left = 7, top-right = 9, bottom-left = 1)
+    // Standard numpad layout: 7 8 9 / 4 5 6 / 1 2 3
+    const numpadMap = {
+      '7': 0, '8': 1, '9': 2,
+      '4': 3, '5': 4, '6': 5,
+      '1': 6, '2': 7, '3': 8,
+    };
+    if (numpadMap.hasOwnProperty(e.key)) {
+      handleCellClick(numpadMap[e.key]);
+    } else if (e.key === 'r' || e.key === 'R') {
+      newRound();
+    }
+  });
+
+  initialize();
+})();
+</script>
+</body>
+</html>
